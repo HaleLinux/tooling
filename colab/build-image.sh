@@ -4,9 +4,11 @@
 # usage: build-image.sh [--no-pack] [PART...]      without names: everything in image/parts.txt
 #   needs  /content/src/image       the image repository
 #          /content/parts/PART      what "make install DESTDIR=" of another repository produced
+#          /content/src/desktop     for the part "native", which is compiled here
 #   makes  /content/ram/image       the finished tree, checked by tests/image.sh
 #          /content/out/oci         the image, layers compressed with zstd, tag "hale"
-# The package step is kept in /content/ram/pkgs and repeated only when its lists or the base change.
+# The package step is kept in /content/ram/pkgs and repeated only when its lists or the base change. So is the copy with
+# compilers and headers, /content/work/devel, in which "native" is made.
 set -euo pipefail
 
 here=$(dirname "$(realpath "$0")")
@@ -21,7 +23,7 @@ inside() { bash "$here/in-root.sh" "$ram/image" -b "$src:/ctx" "$@"; }
 
 say "base image"; bash "$here/prepare-base.sh"
 base_id=$(cat /content/work/base.digest)
-want=$(cat "$src"/packages/*.txt "$src/build/10-packages.sh" <(echo "$base_id") | sha256sum | cut -c1-16)
+want=$(cat $(ls "$src"/packages/*.txt | grep -v /devel.txt) "$src/build/10-packages.sh" <(echo "$base_id") | sha256sum | cut -c1-16)
 if [[ $(cat "$ram/pkgs.id" 2>/dev/null) != "$want" ]]; then
     say "installing packages"
     rm -rf "$ram/pkgs" "$ram/pkgs.id"
@@ -33,6 +35,24 @@ if [[ $(cat "$ram/pkgs.id" 2>/dev/null) != "$want" ]]; then
     DNF_CACHE=/content/dnfcache bash "$here/in-root.sh" "$ram/pkgs" -b "$src:/ctx" env SOURCE_DATE_EPOCH="$epoch" /ctx/build/10-packages.sh > /content/jobs/packages.log 2>&1 \
         || { tail -30 /content/jobs/packages.log; exit 1; }
     echo "$want" > "$ram/pkgs.id"
+fi
+
+if [[ " ${parts[*]} " == *" native "* ]]; then
+    say "compiling against these packages"
+    # Not in memory: it is large, and proot cannot make every kind of file there.
+    devel=/content/work/devel
+    devel_want=$want-$(cat "$src/packages/devel.txt" "$src/build/15-native.sh" | sha256sum | cut -c1-16)
+    if [[ $(cat "$devel.id" 2>/dev/null) != "$devel_want" ]]; then
+        rm -rf "$devel" "$devel.side" "$devel.id"
+        cp -a "$ram/pkgs" "$devel"
+        DNF_CACHE=/content/dnfcache bash "$here/in-root.sh" "$devel" -b "$src:/ctx" /ctx/build/15-native.sh prepare > /content/jobs/devel.log 2>&1 \
+            || { tail -30 /content/jobs/devel.log; exit 1; }
+        echo "$devel_want" > "$devel.id"
+    fi
+    rm -rf /content/parts/native; mkdir -p /content/parts/native
+    bash "$here/in-root.sh" "$devel" -b "$src:/ctx" -b /content/src/desktop:/src -b /content/parts/native:/result /ctx/build/15-native.sh make /src /result \
+        > /content/jobs/part-native.log 2>&1 || { tail -40 /content/jobs/part-native.log; exit 1; }
+    tail -3 /content/jobs/part-native.log
 fi
 
 say "assembling"

@@ -10,12 +10,13 @@
 #       the session bus are set; start windows with &, call qdbus-qt6/gdbus, wtype is not available).
 #       It may take further pictures with:  shot NAME   (saved next to OUT.png as OUT-NAME.png)
 #   -e  NAME=VALUE for the session, may be repeated (KSCREEN..., HALE_..., QT_...)
+# Lines of SCRIPT that begin with "ok" or "NOT OK" are all printed. SHOT_PATIENCE= is how many seconds everything may take, 280 without it.
 # Prints where the logs are (kwin.log, plasmashell.log, session.log).
 set -euo pipefail
 here=$(dirname "$(realpath "$0")")
 die() { echo "shot.sh: $*" >&2; exit 64; }
 root=/content/ram/root size=1920x1080 scale=1 settle=12 lang=tr_TR.UTF-8 prepare= binds=() env=()
-(($#)) || { sed -n '2,18s/^# \{0,1\}//p' "$0"; exit 64; }
+(($#)) || { sed -n '2,19s/^# \{0,1\}//p' "$0"; exit 64; }
 while getopts r:s:x:d:l:b:p:e: opt; do case $opt in
   r) root=${OPTARG%/} ;; s) [[ $OPTARG =~ ^[0-9]{3,4}x[0-9]{3,4}$ ]] || die "-s WIDTHxHEIGHT"; size=$OPTARG ;;
   x) scale=$OPTARG ;; d) settle=$OPTARG ;; l) lang=$OPTARG ;; b) binds+=(-b "$OPTARG") ;; p) prepare=$(realpath "$OPTARG") ;; e) env+=("$OPTARG") ;; *) exit 64 ;; esac; done
@@ -57,7 +58,7 @@ shot MAIN
 EOF
 chown -R 1000:1000 "$run"
 rc=0; start=$SECONDS
-timeout 280 bash "$here/in-root.sh" "$root" -b "$run:/shot" -b "$run/passwd:/etc/passwd" -b "$run/group:/etc/group" "${binds[@]}" \
+timeout "${SHOT_PATIENCE:-280}" bash "$here/in-root.sh" "$root" -b "$run:/shot" -b "$run/passwd:/etc/passwd" -b "$run/group:/etc/group" "${binds[@]}" \
   -b "$bus/usr/bin/dbus-daemon:/usr/bin/dbus-daemon" -b "$bus/usr/bin/dbus-run-session:/usr/bin/dbus-run-session" \
   env W="${size%x*}" H="${size#*x}" SCALE="$scale" SETTLE="$settle" HOME=/shot/home USER=deniz XDG_RUNTIME_DIR=/shot/runtime LANG="$lang" \
   XDG_CURRENT_DESKTOP=KDE XDG_SESSION_TYPE=wayland XDG_MENU_PREFIX=plasma- KDE_FULL_SESSION=true KDE_SESSION_VERSION=6 \
@@ -65,7 +66,8 @@ timeout 280 bash "$here/in-root.sh" "$root" -b "$run:/shot" -b "$run/passwd:/etc
   QT_QPA_PLATFORM=wayland LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1 QT_FORCE_STDERR_LOGGING=1 "${env[@]}" \
   setpriv --reuid=1000 --regid=1000 --clear-groups dbus-run-session -- bash /shot/session.sh >"$run/session.log" 2>&1 || rc=$?
 for p in "$run"/pics/*.png; do [[ -s $p ]] || continue; n=$(basename "$p" .png); if [[ $n == MAIN ]]; then cp "$p" "$out"; else cp "$p" "${out%.png}-$n.png"; fi; done
-grep -v '^dbus-daemon' "$run/session.log" | tail -15 || true
+grep -E '^(ok|NOT OK) ' "$run/session.log" || true
+grep -vE '^(dbus-daemon|ok |NOT OK )' "$run/session.log" | tail -15 || true
 echo "logs: $run   time: $((SECONDS - start))s"
 [[ $rc == 0 && -s $out ]] || { echo "shot.sh: failed (exit $rc)" >&2; exit 1; }
 ls -la "${out%.png}"*.png | awk '{print $5, $9}'
