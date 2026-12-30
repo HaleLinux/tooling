@@ -79,7 +79,8 @@ center() {
     vm type "$word"; sleep 3; shot field
     vm key enter
     await "Hale Center" 30 "pgrep -u $person -x hale-center"
-    sleep 5; vm key ctrl+2; sleep 3; shot "$1"
+    # Updates is the second page of Hale Center up to 0.2.5, and the third one since.
+    sleep 5; if vm sh -t 20 'grep -qE "^VERSION=\"?0\." /etc/os-release'; then vm key ctrl+2; else vm key ctrl+3; fi; sleep 3; shot "$1"
 }
 
 passphrase=$(plan 'select(.disk.encrypt).disk.passphrase') beside=$(plan 'select(.disk.mode == "alongside").disk.mode')
