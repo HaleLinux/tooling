@@ -31,8 +31,8 @@
     "model": ""
   },
   "image": {
-    "source": "docker://10.0.2.2:5000/hale-linux/hale:45",
-    "target": "ghcr.io/hale-linux/hale:45",
+    "source": "docker://10.0.2.2:5000/halelinux/hale:45",
+    "target": "ghcr.io/halelinux/hale:45",
     "insecure": true
   },
   "look": "day"

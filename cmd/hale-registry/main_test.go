@@ -62,7 +62,7 @@ func TestRegistry(t *testing.T) {
 	if err := os.WriteFile(outside, []byte("secret"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	s := &server{images: map[string]string{"hale-linux/hale": layout}, files: t.TempDir()}
+	s := &server{images: map[string]string{"halelinux/hale": layout}, files: t.TempDir()}
 	for _, c := range []struct {
 		name, method, path string
 		header             []string
@@ -70,15 +70,15 @@ func TestRegistry(t *testing.T) {
 		body               string
 	}{
 		{"version check", "GET", "/v2/", nil, 200, ""},
-		{"manifest by tag", "GET", "/v2/hale-linux/hale/manifests/45", nil, 200, `{"schemaVersion":2}`},
-		{"manifest by digest", "GET", "/v2/hale-linux/hale/manifests/" + manifest, nil, 200, `{"schemaVersion":2}`},
-		{"signature", "GET", "/v2/hale-linux/hale/manifests/" + signatureTag, nil, 200, "signature"},
-		{"signature that is not there", "GET", "/v2/hale-linux/hale/manifests/sha256-" + strings.Repeat("b", 64) + ".sig", nil, 404, ""},
-		{"layer", "GET", "/v2/hale-linux/hale/blobs/" + layer, nil, 200, "layer data"},
-		{"part of a layer", "GET", "/v2/hale-linux/hale/blobs/" + layer, []string{"Range", "bytes=6-"}, 206, "data"},
+		{"manifest by tag", "GET", "/v2/halelinux/hale/manifests/45", nil, 200, `{"schemaVersion":2}`},
+		{"manifest by digest", "GET", "/v2/halelinux/hale/manifests/" + manifest, nil, 200, `{"schemaVersion":2}`},
+		{"signature", "GET", "/v2/halelinux/hale/manifests/" + signatureTag, nil, 200, "signature"},
+		{"signature that is not there", "GET", "/v2/halelinux/hale/manifests/sha256-" + strings.Repeat("b", 64) + ".sig", nil, 404, ""},
+		{"layer", "GET", "/v2/halelinux/hale/blobs/" + layer, nil, 200, "layer data"},
+		{"part of a layer", "GET", "/v2/halelinux/hale/blobs/" + layer, []string{"Range", "bytes=6-"}, 206, "data"},
 		{"other image", "GET", "/v2/other/manifests/45", nil, 404, ""},
-		{"path in place of a digest", "GET", "/v2/hale-linux/hale/blobs/../../index.json", nil, 404, ""},
-		{"upload to the registry", "POST", "/v2/hale-linux/hale/blobs/uploads/", nil, 405, ""},
+		{"path in place of a digest", "GET", "/v2/halelinux/hale/blobs/../../index.json", nil, 404, ""},
+		{"upload to the registry", "POST", "/v2/halelinux/hale/blobs/uploads/", nil, 405, ""},
 		{"file outside the shared folder", "GET", "/files/../" + filepath.Base(outside), nil, 400, ""},
 		{"file from the guest", "PUT", "/files/logs/a.txt", nil, 201, ""},
 		{"the same file back", "GET", "/files/logs/a.txt", nil, 200, "sent by the guest"},
@@ -90,7 +90,7 @@ func TestRegistry(t *testing.T) {
 			}
 		})
 	}
-	res, _ := ask(t, s, "HEAD", "/v2/hale-linux/hale/manifests/45")
+	res, _ := ask(t, s, "HEAD", "/v2/halelinux/hale/manifests/45")
 	if got := res.Header.Get("Docker-Content-Digest"); got != manifest {
 		t.Fatalf("digest header %q, want %q", got, manifest)
 	}

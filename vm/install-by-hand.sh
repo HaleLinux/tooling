@@ -2,7 +2,7 @@
 # Installs Hale on a whole disk without the installer, for test machines only. Runs in the live system.
 #
 # usage: install-by-hand.sh DISK IMAGE [KERNEL_ARGUMENT...]
-#   e.g. install-by-hand.sh /dev/vda 10.0.2.2:5000/hale-linux/hale:45 systemd.debug_shell=ttyS0
+#   e.g. install-by-hand.sh /dev/vda 10.0.2.2:5000/halelinux/hale:45 systemd.debug_shell=ttyS0
 set -euo pipefail
 
 disk=${1:?usage: install-by-hand.sh DISK IMAGE [KERNEL_ARGUMENT...]} image=${2:?} target=/run/target

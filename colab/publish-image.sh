@@ -4,7 +4,7 @@
 # usage: publish-image.sh KEY PASSPHRASE-FILE [TARGET]
 #   needs  /content/out/oci         the image from build-image.sh, built with everything in image/parts.txt
 #          KEY                      the private half of image/signing/hale.pub
-#   TARGET                          docker://ghcr.io/hale-linux/hale:45 unless given; log in before with
+#   TARGET                          docker://ghcr.io/halelinux/hale:45 unless given; log in before with
 #                                   skopeo login ghcr.io (a token that may write packages)
 #   OCI, RULES                      another place of the image and of image/signing, as in the workflow
 #                                   image/.github/workflows/publish.yml, which is the usual way
@@ -12,9 +12,9 @@
 set -euo pipefail
 
 (($# == 2 || $# == 3)) || { sed -n '2,12s/^# \{0,1\}//p' "$0" >&2; exit 64; }
-key=$1 phrase=$2 target=${3:-docker://ghcr.io/hale-linux/hale:45}
+key=$1 phrase=$2 target=${3:-docker://ghcr.io/halelinux/hale:45}
 rules=${RULES:-/content/src/image/signing} layout=${OCI:-/content/out/oci}
-image=oci:$layout:hale name=ghcr.io/hale-linux/hale:45
+image=oci:$layout:hale name=ghcr.io/halelinux/hale:45
 fail() { echo "publish-image.sh: $*" >&2; exit 1; }
 
 # What a computer would find at this path: the topmost layer that has it.

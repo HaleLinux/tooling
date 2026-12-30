@@ -6,7 +6,7 @@
 #   ISO        ~/.cache/hale/iso/hale.iso unless given. The large medium asks the registry for a newer system, as the
 #              pages do, and installs the image it carries when there is none, or with -offline. For the small one
 #              the plan has to name a registry, such as this computer:
-#              hale-registry hale-linux/hale=$HOME/.cache/hale/oci    is docker://10.0.2.2:5000/hale-linux/hale:45
+#              hale-registry halelinux/hale=$HOME/.cache/hale/oci    is docker://10.0.2.2:5000/halelinux/hale:45
 #   SCRIPT     runs as root on the medium before the installer looks at the disk, such as windows-disk.sh
 #   TAG        what the large medium asks the registry for in place of 45, and what the installed computer then follows:
 #              "test" is what a trial of the release line has made

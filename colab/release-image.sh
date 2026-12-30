@@ -8,7 +8,7 @@
 set -euo pipefail
 
 (($# == 3 || $# == 4)) || { sed -n '2,8s/^# \{0,1\}//p' "$0" >&2; exit 64; }
-layout=$1 name=$2 notes=$3 tag=${4:-test} repo=Hale-Linux/image
+layout=$1 name=$2 notes=$3 tag=${4:-test} repo=HaleLinux/image
 # The release line counts on from the newest number: a trial must not look like a version.
 [[ $tag == 45 || ! $name =~ ^[0-9.]+$ ]] || { echo "release-image.sh: call a trial something like $name-test" >&2; exit 64; }
 trial=(); [[ $tag == 45 ]] || trial=(--prerelease)

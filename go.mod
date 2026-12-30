@@ -1,3 +1,3 @@
-module github.com/Hale-Linux/tooling
+module github.com/HaleLinux/tooling
 
 go 1.25
